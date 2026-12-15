@@ -17,6 +17,7 @@ param(
     [switch]$Clean,
     [switch]$SkipTests,
     [switch]$PackageDmg,
+    [switch]$NoInstall,
     [switch]$LaunchAfterInstall
 )
 
@@ -79,6 +80,7 @@ Write-Host "==> 3. 远程编译 ST-Player.app（含内嵌 LanBridge、Vision OCR
 $cleanFlag = if ($Clean) { "1" } else { "0" }
 $skipTestsFlag = if ($SkipTests) { "1" } else { "0" }
 $packageFlag = if ($PackageDmg) { "1" } else { "0" }
+$noInstallFlag = if ($NoInstall) { "1" } else { "0" }
 $launchFlag = if ($LaunchAfterInstall) { "1" } else { "0" }
 
 $remoteScript = @'
@@ -87,7 +89,7 @@ export PATH="/opt/homebrew/bin:/opt/homebrew/sbin:$HOME/.cargo/bin:$PATH"
 export PKG_CONFIG_PATH="/opt/homebrew/opt/ffmpeg/lib/pkgconfig:/opt/homebrew/opt/sdl3/lib/pkgconfig:/opt/homebrew/opt/openssl@3/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
 export CMAKE_PREFIX_PATH="/opt/homebrew/opt/qt;/opt/homebrew/opt/openssl@3;/opt/homebrew/opt/sdl3;/opt/homebrew"
 
-cd ~/st-player
+cd __REMOTE_DIR__
 
 if [ "__CLEAN__" = "1" ]; then
   rm -rf build
@@ -474,47 +476,54 @@ PY
   mkdir -p "$DMG_ROOT"
   cp -R "$BUNDLE" "$DMG_ROOT/ST-Player.app"
   ln -s /Applications "$DMG_ROOT/Applications"
-  mkdir -p ~/st-player/dist
-  DMG_OUT="$HOME/st-player/dist/__DMG_NAME__"
+  mkdir -p __REMOTE_DIR__/dist
+  DMG_OUT="__REMOTE_DIR__/dist/__DMG_NAME__"
   rm -f "$DMG_OUT"
   hdiutil create -volname "ST-Player __VERSION__" -srcfolder "$DMG_ROOT" -ov -format UDZO "$DMG_OUT"
   ls -lh "$DMG_OUT"
   INSTALL_SRC="$BUNDLE"
 fi
 
-echo "==> 安装到 /Applications/ST-Player.app..."
-if [ -x "/Applications/ST-Player.app/Contents/MacOS/ST-Player" ]; then
-  "/Applications/ST-Player.app/Contents/MacOS/ST-Player" --quit 2>/dev/null || true
+if [ "__NO_INSTALL__" != "1" ]; then
+  echo "==> 安装到 /Applications/ST-Player.app..."
+  if [ -x "/Applications/ST-Player.app/Contents/MacOS/ST-Player" ]; then
+    "/Applications/ST-Player.app/Contents/MacOS/ST-Player" --quit 2>/dev/null || true
+    sleep 1
+  fi
+  killall -9 lanbridge LanBridge ST-Player 2>/dev/null || true
   sleep 1
-fi
-killall -9 lanbridge LanBridge ST-Player 2>/dev/null || true
-sleep 1
 
-rm -rf /Applications/ST-Player.app
-cp -R "$INSTALL_SRC" /Applications/ST-Player.app
-if [ "__PACKAGE_DMG__" != "1" ]; then
-  sign_bundle /Applications/ST-Player.app
+  rm -rf /Applications/ST-Player.app
+  cp -R "$INSTALL_SRC" /Applications/ST-Player.app
+  if [ "__PACKAGE_DMG__" != "1" ]; then
+    sign_bundle /Applications/ST-Player.app
+  fi
+
+  echo "==> 安装完成：/Applications/ST-Player.app"
+  ls -la /Applications/ST-Player.app/Contents/MacOS/
+
+  if [ "__LAUNCH__" = "1" ]; then
+    open -a /Applications/ST-Player.app --args --tray
+    sleep 2
+    pgrep -fl "ST-Player" || true
+  fi
+else
+  echo "==> 已跳过安装到 /Applications（-NoInstall），不影响本机已安装版本。"
 fi
 
 if [ -n "${PKG_STAGE:-}" ] && [ -d "${PKG_STAGE:-}" ]; then
   rm -rf "$PKG_STAGE"
 fi
-
-echo "==> 安装完成：/Applications/ST-Player.app"
-ls -la /Applications/ST-Player.app/Contents/MacOS/
-
-if [ "__LAUNCH__" = "1" ]; then
-  open -a /Applications/ST-Player.app --args --tray
-  sleep 2
-  pgrep -fl "ST-Player" || true
-fi
 '@
 
+$remoteDirEval = $RemoteDir -replace '^~', '$HOME'
 $remoteScript = $remoteScript.
     Replace("__CLEAN__", $cleanFlag).
     Replace("__SKIP_TESTS__", $skipTestsFlag).
     Replace("__PACKAGE_DMG__", $packageFlag).
+    Replace("__NO_INSTALL__", $noInstallFlag).
     Replace("__LAUNCH__", $launchFlag).
+    Replace("__REMOTE_DIR__", $remoteDirEval).
     Replace("__DMG_NAME__", $DmgName).
     Replace("__VERSION__", $AppVersion)
 $remoteScriptUnix = $remoteScript -replace "`r`n", "`n"
@@ -532,7 +541,7 @@ if ($PackageDmg) {
     }
     $LocalDmg = Join-Path $LocalDist $DmgName
     Write-Host "==> 4. 拉取 macOS 安装镜像到 $LocalDmg ..." -ForegroundColor Cyan
-    & scp @sshBase "${MacHost}:~/st-player/dist/$DmgName" $LocalDmg
+    & scp @sshBase "${MacHost}:${RemoteDir}/dist/$DmgName" $LocalDmg
     if ($LASTEXITCODE -ne 0) {
         throw "拉取 .dmg 安装镜像失败，退出码 $LASTEXITCODE"
     }

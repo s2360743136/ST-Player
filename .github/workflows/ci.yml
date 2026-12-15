@@ -29,7 +29,7 @@ jobs:
         run: cargo test --manifest-path third_party/lanbridge/Cargo.toml -p lanbridge-core -p lanbridge-proto -p lanbridge-ffi
 
   windows-msvc:
-    runs-on: windows-latest
+    runs-on: windows-2022
     env:
       # vcpkg 二进制缓存放到 GitHub Actions 缓存里，FFmpeg 只在依赖变化时重编
       VCPKG_BINARY_SOURCES: "clear;x-gha,readwrite"
