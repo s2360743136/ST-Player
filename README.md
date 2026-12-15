@@ -1,10 +1,41 @@
-# ST-Player
+<p align="center">
+  <img src="docs/images/banner.jpg" alt="ST-Player" width="100%" />
+</p>
 
-跨平台桌面与移动端一体化音视频播放器及效率工具箱，内置自托管钥匙/更新服务端与局域网跨屏互通引擎：
+<h1 align="center">ST-Player</h1>
+
+<p align="center">
+  <b>跨平台音视频播放器 · 截图标注贴图与离线 OCR · 端到端加密分享 · 内嵌局域网跨屏键鼠与双向共享屏幕控屏</b>
+</p>
+
+<p align="center">
+  <a href="https://github.com/s2360743136/ST-Player/releases"><img src="https://img.shields.io/github/v/release/s2360743136/ST-Player?color=f59e0b&label=Release" alt="Release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-ea580c" alt="AGPL-3.0" /></a>
+  <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Android%20%7C%20Linux%20Server-27272a" alt="Platforms" />
+</p>
+
+---
 
 - **桌面端（Windows 10/11 x64 · macOS Apple Silicon）**：C++23 + Qt 6 + FFmpeg + SDL3 + OpenGL 着色器（Catmull-Rom 双三次放大 + CAS 自适应锐化），集音视频播放、影视/直播浏览器、小屏摸鱼穿透看剧、看图、录屏录音、截图标注/贴图/长截图/GIF、离线 OCR 与截图翻译、端到端加密文件分享，以及内嵌 Rust 局域网跨屏键鼠/剪贴板/双向共享屏幕控屏于单进程。
 - **移动端（Android 8.0+）**：原生 Kotlin + Jetpack Compose + Media3（ExoPlayer），与桌面端共享账号、端到端加密同步（视频源、直播源、观看历史）、去插播广告、换源测速、B 站/TVBox 导入与手势播放。
 - **自托管服务端（`server/`）**：单文件零第三方依赖 Python 3.10+ HTTP + SQLite 服务，提供账号认证、加密文件服务端半密钥与分享鉴权、端到端加密云同步，以及 Windows / macOS / Android 分平台签名自动更新与网页下载中心。
+
+---
+
+## 视觉预览
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/lan-bridge.jpg" alt="局域网跨屏键鼠与双向共享屏幕" />
+      <br /><sub><b>Windows ↔ macOS 局域网跨屏键鼠、剪贴板与双向共享屏幕</b></sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/features.jpg" alt="核心效率与加密能力" />
+      <br /><sub><b>截图标注贴图 · 离线 OCR 翻译 · 穿透小屏摸鱼 · AES-256-GCM 加密</b></sub>
+    </td>
+  </tr>
+</table>
 
 ---
 

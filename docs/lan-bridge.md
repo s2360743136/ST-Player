@@ -1,5 +1,9 @@
 # 局域网跨屏键鼠、剪贴板与双向共享屏幕指南
 
+<p align="center">
+  <img src="images/lan-bridge.jpg" alt="ST-Player LAN Bridge 跨屏互通与共享屏幕" width="92%" />
+</p>
+
 ST-Player 内嵌了自研的纯 Rust 跨平台局域网互通引擎（`third_party/lanbridge`，以静态库方式直接编入 ST-Player 单进程，无需额外启动后台守护进程），支持 **Windows ↔ macOS**、**Windows ↔ Windows**、**macOS ↔ macOS** 局域网端对端安全互通。
 
 ---
