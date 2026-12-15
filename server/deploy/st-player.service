@@ -1,0 +1,54 @@
+[Unit]
+Description=ST-Player 钥匙服务（账号、加密文件的服务端密钥、分享）
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=stplayer
+Group=stplayer
+WorkingDirectory=/var/lib/st-player
+ExecStart=/usr/bin/python3 /opt/st-player/st_player_server.py serve
+Environment=ST_PLAYER_DB=/var/lib/st-player/st-player.db
+Environment=PYTHONUNBUFFERED=1
+# 地址、发件人、真实 IP 的请求头、监听端口：每个部署不一样，写在这个文件里（样例 deploy/st-player.env.example）。
+# 由 systemd 以 root 身份读出来交给进程，更新程序时 install.sh 不会覆盖它
+EnvironmentFile=/etc/st-player/st-player.env
+# 主密钥、Resend 密钥由 systemd 读出来交给本进程（$CREDENTIALS_DIRECTORY），文件本身只有 root 能读。
+# 两个文件都必须存在：resend.key 还没配置时部署脚本会放一个空文件（空的就是"不能发信"）
+LoadCredential=master.key:/etc/st-player/master.key
+LoadCredential=resend.key:/etc/st-player/resend.key
+# 任何原因退出（包括下面超了内存上限被系统杀掉）都 3 秒后拉起来；systemctl stop 照样能停
+Restart=always
+RestartSec=3
+# 内存、线程的上限：平时只用几十 MB、几个线程，程序自己也限了并发（MAX_WORKERS、SCRYPT_CONCURRENCY），正常碰不到。
+# 万一失控（被人猛刷、出了 bug）只杀这一个服务再拉起来，不会把同机的别的服务（Caddy、RustDesk）挤掉
+MemoryMax=256M
+# 超了就杀掉重启，不往交换区挪：挪过去整个服务会慢得像卡死，还不如 3 秒后重新来过
+MemorySwapMax=0
+TasksMax=256
+
+# 加固：只能写自己的数据目录，看不到家目录和设备，不能提权
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ReadWritePaths=/var/lib/st-player
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

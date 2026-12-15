@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 108dp 的画布，中间 72dp 是安全区（各家桌面会裁成圆形、圆角方形）：三角放在安全区里，稍往右偏一点看着才居中 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M44,36 L74,54 L44,72 Z" />
+</vector>

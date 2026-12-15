@@ -1,0 +1,23 @@
+# 基于 Google 风格，缩进 4、行宽 110
+BasedOnStyle: Google
+Language: Cpp
+Standard: c++20
+IndentWidth: 4
+ColumnLimit: 110
+AccessModifierOffset: -4
+AllowShortFunctionsOnASingleLine: InlineOnly
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+DerivePointerAlignment: false
+PointerAlignment: Left
+IncludeBlocks: Regroup
+IncludeCategories:
+  # 自己的头文件（core/ media/ mediaplayer/ ...）放最后
+  - Regex: '^"'
+    Priority: 3
+  # 第三方库
+  - Regex: '^<(SDL3|gtest|lib(av|sw)[a-z]+)/'
+    Priority: 2
+  # 标准库
+  - Regex: '^<'
+    Priority: 1

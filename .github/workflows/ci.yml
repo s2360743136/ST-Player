@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  server-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 设置 Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 运行服务端单元测试（零第三方依赖）
+        working-directory: server
+        run: python3 -m unittest test_st_player_server -v
+
+  lanbridge-rust:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 运行内嵌 LanBridge 核心测试
+        run: cargo test --manifest-path third_party/lanbridge/Cargo.toml -p lanbridge-core -p lanbridge-proto -p lanbridge-ffi
+
+  windows-msvc:
+    runs-on: windows-latest
+    env:
+      # vcpkg 二进制缓存放到 GitHub Actions 缓存里，FFmpeg 只在依赖变化时重编
+      VCPKG_BINARY_SOURCES: "clear;x-gha,readwrite"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 导出 GitHub Actions 缓存变量给 vcpkg
+        uses: actions/github-script@v7
+        with:
+          script: |
+            core.exportVariable('ACTIONS_CACHE_URL', process.env.ACTIONS_CACHE_URL || '');
+            core.exportVariable('ACTIONS_RUNTIME_TOKEN', process.env.ACTIONS_RUNTIME_TOKEN || '');
+
+      - name: 进入 MSVC 开发环境
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: 配置
+        shell: pwsh
+        run: |
+          $env:VCPKG_ROOT = $env:VCPKG_INSTALLATION_ROOT
+          cmake --preset ci-msvc
+
+      - name: 编译
+        run: cmake --build --preset ci-msvc
+
+      - name: 测试
+        run: ctest --preset ci-msvc --output-on-failure
+
+      - name: 打包
+        shell: pwsh
+        run: |
+          cmake --install build/ci-msvc
+          Push-Location build/ci-msvc; cpack; Pop-Location
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: st-player-windows-x64
+          path: build/ci-msvc/*.zip

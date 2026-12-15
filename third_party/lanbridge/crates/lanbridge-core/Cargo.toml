@@ -1,0 +1,18 @@
+[package]
+name = "lanbridge-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+lanbridge-proto = { path = "../lanbridge-proto" }
+lanbridge-platform = { path = "../lanbridge-platform" }
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+anyhow.workspace = true
+if-addrs.workspace = true
+uuid.workspace = true
+hostname.workspace = true
+directories.workspace = true
+rand.workspace = true

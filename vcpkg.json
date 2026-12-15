@@ -1,0 +1,44 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "mediaplayer",
+  "version-semver": "0.2.25",
+  "description": "基于 FFmpeg + SDL3 音频 + Qt 6 界面的音视频播放器",
+  "dependencies": [
+    {
+      "name": "ffmpeg",
+      "default-features": false,
+      "features": [
+        "avcodec",
+        "avformat",
+        "swresample",
+        "swscale",
+        "dav1d"
+      ]
+    },
+    {
+      "name": "sdl3",
+      "default-features": false
+    },
+    {
+      "name": "qtbase",
+      "default-features": false,
+      "features": [
+        "gui",
+        "widgets",
+        "opengl",
+        "network",
+        "png",
+        "thread",
+        "windeployqt"
+      ]
+    }
+  ],
+  "features": {
+    "tests": {
+      "description": "构建单元测试",
+      "dependencies": [
+        "gtest"
+      ]
+    }
+  }
+}

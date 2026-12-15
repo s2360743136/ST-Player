@@ -1,0 +1,37 @@
+// exe 的 Windows 资源：程序图标 + 版本信息。CMake 用 configure_file 填好版本号、图标路径后生成 player.rc。
+// 任务管理器的"进程"页、资源管理器、任务栏、"打开方式"列表都从这里取图标和名字：
+// 任务管理器显示的名字就是下面的 FileDescription（没有它时只能显示 player.exe 和一个空白图标）。
+#pragma code_page(65001)
+
+#include <winver.h>
+
+// 编号 1：资源管理器把编号最小的图标组当作 exe 的图标；程序里加载图标（app_icon.cpp）也用这个编号
+1 ICON "@MP_APP_ICON@"
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+ PRODUCTVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+ FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+ FILEFLAGS 0x0L
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+ FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        // 080404b0 = 简体中文（0x0804）+ Unicode 代码页（1200 = 0x04b0），要和下面 Translation 一致
+        BLOCK "080404b0"
+        BEGIN
+            VALUE "FileDescription", "ST-Player"
+            VALUE "FileVersion", "@PROJECT_VERSION@"
+            VALUE "InternalName", "player"
+            VALUE "OriginalFilename", "player.exe"
+            VALUE "ProductName", "ST-Player"
+            VALUE "ProductVersion", "@PROJECT_VERSION@"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0804, 1200
+    END
+END

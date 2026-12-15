@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key>
+  <string>zh_CN</string>
+  <key>CFBundleDisplayName</key>
+  <string>ST-Player</string>
+  <key>CFBundleExecutable</key>
+  <string>@MACOSX_BUNDLE_EXECUTABLE_NAME@</string>
+  <key>CFBundleIconFile</key>
+  <string>ST-Player.icns</string>
+  <key>CFBundleIdentifier</key>
+  <string>local.stplayer.app</string>
+  <key>CFBundleInfoDictionaryVersion</key>
+  <string>6.0</string>
+  <key>CFBundleName</key>
+  <string>ST-Player</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleShortVersionString</key>
+  <string>@PROJECT_VERSION@</string>
+  <key>CFBundleVersion</key>
+  <string>@PROJECT_VERSION@</string>
+  <key>LSMinimumSystemVersion</key>
+  <string>14.0</string>
+  <key>LSUIElement</key>
+  <true/>
+  <key>NSHighResolutionCapable</key>
+  <true/>
+  <key>NSSupportsAutomaticGraphicsSwitching</key>
+  <true/>
+  <key>NSAccessibilityUsageDescription</key>
+  <string>ST-Player 需要辅助功能权限以启用局域网跨屏键鼠互通与截图控件边界自动识别。</string>
+  <key>NSScreenCaptureUsageDescription</key>
+  <string>ST-Player 需要屏幕与系统音频录制权限以进行截图、长截图、录屏、录 GIF 与局域网共享屏幕。</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>ST-Player 在录屏或录音时需要访问麦克风。</string>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>ST-Player 需要访问局域网以发现同网段设备并进行加密跨屏键鼠、剪贴板与屏幕共享互通。</string>
+</dict>
+</plist>

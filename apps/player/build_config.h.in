@@ -1,0 +1,18 @@
+// 由 CMake 从 apps/player/build_config.h.in 生成，请勿手改。
+// 两个地址都在配置时指定，如 cmake --preset msvc-release -DMP_VAULT_SERVER_URL=https://player.example.com
+#pragma once
+
+namespace mp::ui {
+
+// 编进程序里的钥匙服务器地址（不含 /api/v1，CMake 的 MP_VAULT_SERVER_URL）；空字符串表示没有配置，加密功能会提示用不了
+inline constexpr const char* kVaultServerUrl = "@MP_VAULT_SERVER_URL@";
+
+// 钥匙服务器的直连地址（CMake 的 MP_VAULT_DIRECT_URL）：国内能直接连上、不经 Cloudflare 的另一个域名，先试它；
+// 空字符串表示没有，只用主地址
+inline constexpr const char* kVaultDirectUrl = "@MP_VAULT_DIRECT_URL@";
+
+// 本程序源码的地址（CMake 的 MP_SOURCE_URL），显示在"关于"里：程序按 AGPL 发布，拿到程序的人要能拿到对应的源码。
+// 空字符串表示还没有公开的仓库，不显示
+inline constexpr const char* kSourceUrl = "@MP_SOURCE_URL@";
+
+}  // namespace mp::ui

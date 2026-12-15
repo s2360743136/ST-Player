@@ -1,0 +1,45 @@
+# ST-Player 钥匙服务的站点（Caddy 2）。把域名换成自己的，追加到 Caddyfile 里，然后 caddy reload。
+# 别的反向代理（Nginx 等）同理：HTTPS 进来，转给 127.0.0.1:8600，请求体限 1MB，响应别缓存（接口里有密钥）。
+
+# 写法一：服务器直接对外（最常见）。用 443，Caddy 自动申请、续期 Let's Encrypt 证书。
+# 配置里 ST_PLAYER_IP_HEADER=X-Forwarded-For（Caddy 会把真实来源 IP 放进这个头）
+player.example.com {
+	encode zstd gzip
+	request_body {
+		max_size 1MB
+	}
+	reverse_proxy 127.0.0.1:8600
+}
+
+# 写法二：前面有 Cloudflare 代理，而服务器只放行了别的端口（如 8443；Cloudflare 能回源的 HTTPS 端口有
+# 443、2053、2083、2087、2096、8443）。写上端口；tls internal 用自签证书，Cloudflare 的 SSL 模式用"完全"
+# （"完全（严格）"要换成 Cloudflare 的源服务器证书）。配置里 ST_PLAYER_IP_HEADER=CF-Connecting-IP，
+# 最好再用防火墙让这个端口只接受 Cloudflare 的 IP 段，否则别人绕过 Cloudflare 就能伪造来源 IP。
+#
+# player.example.com:8443 {
+# 	tls internal
+# 	encode zstd gzip
+# 	request_body {
+# 		max_size 1MB
+# 	}
+# 	reverse_proxy 127.0.0.1:8600
+# }
+
+# 写法三（可选，配合写法二）：国内直连地址。Cloudflare 免费版在国内没有节点，经它请求一次接口要一秒多、
+# 下载安装包只有 0.5 MB/s 左右。再给源站配一个不经 Cloudflare 的域名（DNS 直接指向源站、证书要正式的，不能用 tls internal），
+# 转发账号接口 /api/v1/* 和自动更新 /update/*（分享链接 /s/ 不从这里出去）。客户端编译时把它写进
+# MP_VAULT_DIRECT_URL（安卓 DIRECT_SERVER_URL），先试它、不通退回主地址；发布更新时用 publish-update.ps1 -Mirror https://dl.example.com:8443。
+# 服务按 CF-Connecting-IP 认来源 IP（ST_PLAYER_IP_HEADER），直连这条路没有 Cloudflare 填它：由 Caddy 填成真实来源 IP，
+# 客户端自己带的一律盖掉（不然所有直连用户都算成 127.0.0.1，或者有人伪造 IP 绕开限流）
+#
+# dl.example.com:8443 {
+# 	tls /certs/fullchain.crt /certs/private.pem
+# 	request_body /api/v1/* {
+# 		max_size 1MB
+# 	}
+# 	reverse_proxy /api/v1/* 127.0.0.1:8600 {
+# 		header_up CF-Connecting-IP {remote_host}
+# 	}
+# 	reverse_proxy /update/* 127.0.0.1:8600
+# 	respond 404
+# }

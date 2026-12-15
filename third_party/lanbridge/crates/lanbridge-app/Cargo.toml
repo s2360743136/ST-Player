@@ -1,0 +1,19 @@
+[package]
+name = "lanbridge-app"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "lanbridge"
+path = "src/main.rs"
+
+[dependencies]
+lanbridge-proto = { path = "../lanbridge-proto" }
+lanbridge-core = { path = "../lanbridge-core" }
+tokio.workspace = true
+serde.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+anyhow.workspace = true
+axum.workspace = true
+open.workspace = true

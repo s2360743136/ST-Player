@@ -1,0 +1,9 @@
+// 由 CMake configure_file 生成，请勿手改；版本号来自顶层 CMakeLists.txt 的 project()
+#pragma once
+
+namespace mp {
+
+inline constexpr const char* kProjectName = "@PROJECT_NAME@";
+inline constexpr const char* kVersion = "@PROJECT_VERSION@";
+
+}  // namespace mp

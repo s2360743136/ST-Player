@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LanBridge · 局域网键鼠与剪贴板互通</title>
+  <style>
+    :root {
+      --bg: #0b101b;
+      --panel: #131b2c;
+      --panel-2: #192338;
+      --border: #273552;
+      --text: #e6edf7;
+      --muted: #8ea0bf;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at top right, #16223c 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    .header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 22px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6, #06b6d4);
+      display: grid; place-items: center; font-weight: 700; font-size: 18px; color: #fff;
+    }
+    .brand h1 { margin: 0; font-size: 19px; letter-spacing: 0.3px; }
+    .brand .sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .badge {
+      padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 500;
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .dot.warn { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+    .dot.active { background: #38bdf8; box-shadow: 0 0 10px #38bdf8; }
+
+    .alert {
+      background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a; border-radius: var(--radius); padding: 12px 16px; font-size: 13px;
+      display: none;
+    }
+    .alert.show { display: block; }
+    .alert.err {
+      background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.45); color: #fecaca;
+    }
+
+    .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 18px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px 20px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .col-7 { grid-column: span 7; }
+    .col-5 { grid-column: span 5; }
+    .col-6 { grid-column: span 6; }
+    .col-12 { grid-column: span 12; }
+    @media (max-width: 900px) { .col-7, .col-5, .col-6 { grid-column: span 12; } }
+
+    .card-title {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 15px; font-weight: 600; color: #f8fafc;
+    }
+    .hint { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    input[type="text"], input[type="password"], input[type="number"] {
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 8px; padding: 8px 11px; font-size: 13px; outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+    button {
+      border: 0; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 500;
+      cursor: pointer; background: var(--accent); color: #fff; transition: 0.15s;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.sec { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); }
+    button.sec:hover { border-color: #4b628f; }
+    button.danger { background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.5); color: #fca5a5; }
+    button.danger:hover { background: rgba(239, 68, 68, 0.28); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* 可视化屏幕拼接器 */
+    .stage {
+      display: grid;
+      grid-template-columns: 1fr 140px 1fr;
+      grid-template-rows: 54px 86px 54px;
+      gap: 10px; align-items: center; justify-items: center;
+      background: var(--panel-2); border-radius: 10px; padding: 14px;
+    }
+    .screen-self {
+      grid-column: 2; grid-row: 2;
+      width: 100%; height: 100%; border-radius: 10px;
+      background: linear-gradient(135deg, rgba(59,130,246,0.28), rgba(6,182,212,0.18));
+      border: 1.5px solid #3b82f6;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 12px; text-align: center; padding: 6px;
+    }
+    .edge-btn {
+      width: 100%; height: 100%; background: #101726; border: 1px dashed var(--border);
+      color: var(--muted); font-size: 12px; border-radius: 8px;
+    }
+    .edge-btn.active {
+      background: rgba(34, 197, 94, 0.16); border: 1.5px solid var(--ok); color: #bbf7d0; font-weight: 600;
+    }
+    .edge-top { grid-column: 2; grid-row: 1; }
+    .edge-bottom { grid-column: 2; grid-row: 3; }
+    .edge-left { grid-column: 1; grid-row: 2; max-width: 150px; }
+    .edge-right { grid-column: 3; grid-row: 2; max-width: 150px; }
+
+    .peer-list { display: flex; flex-direction: column; gap: 8px; }
+    .peer-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px;
+    }
+    .peer-meta { font-size: 13px; }
+    .peer-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .opt-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 8px 0; border-bottom: 1px solid rgba(39,53,82,0.55); font-size: 13px;
+    }
+    .opt-row:last-child { border-bottom: 0; }
+    .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+    .switch input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+
+    .clip-list {
+      max-height: 210px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
+    }
+    .clip-item {
+      display: flex; justify-content: space-between; gap: 10px; align-items: center;
+      background: var(--panel-2); border-radius: 8px; padding: 8px 10px; font-size: 12px;
+    }
+    .tag {
+      padding: 2px 7px; border-radius: 5px; font-size: 11px; font-weight: 600;
+      background: rgba(59,130,246,0.2); color: #93c5fd;
+    }
+    .tag.recv { background: rgba(34,197,94,0.2); color: #86efac; }
+    .tag.img { background: rgba(168,85,247,0.2); color: #d8b4fe; }
+    .kbd {
+      display: inline-block; padding: 2px 6px; border-radius: 5px; font-size: 11px;
+      background: #0d1424; border: 1px solid var(--border); color: #cbd5e1; font-family: monospace;
+    }
+    .toast {
+      position: fixed; right: 24px; bottom: 24px; background: #1e293b; border: 1px solid #3b82f6;
+      color: #fff; padding: 10px 16px; border-radius: 9px; font-size: 13px;
+      opacity: 0; pointer-events: none; transition: 0.2s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="brand">
+        <div class="logo">LB</div>
+        <div>
+          <h1>LanBridge 局域网互通控制台</h1>
+          <div class="sub" id="selfInfo">正在读取本机状态…</div>
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge"><span class="dot" id="connDot"></span><span id="connText">未连接</span></span>
+        <span class="badge"><span class="dot" id="modeDot"></span><span id="modeText">本地操作中</span></span>
+        <span class="badge" id="rttBadge">延迟 --</span>
+      </div>
+    </div>
+
+    <div class="alert" id="permAlert"></div>
+    <div class="alert err" id="errAlert"></div>
+
+    <div class="grid">
+      <!-- 左侧：连接与局域网发现 -->
+      <div class="card col-7">
+        <div class="card-title">
+          <span>局域网设备连接</span>
+          <div class="row">
+            <button class="sec" id="btnToggle" onclick="apiPost('/api/toggle')">切换控制权</button>
+            <button class="danger" id="btnForceLocal" onclick="apiPost('/api/force-local')">回切本地</button>
+            <button class="danger" id="btnDisconnect" onclick="apiPost('/api/disconnect')">断开连接</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <input type="text" id="manualAddr" style="flex:1; min-width:210px" placeholder="输入对端局域网 IP（如 192.168.1.50）" />
+          <label class="switch" style="font-size:12px; color:var(--muted);">
+            <input type="checkbox" id="saveAutoConn" checked /> 自动重连
+          </label>
+          <button onclick="connectManual()">立即连接</button>
+        </div>
+
+        <div class="hint">自动发现的局域网设备（每 2 秒广播刷新，点击即可直连）：</div>
+        <div class="peer-list" id="peerList">
+          <div class="hint">暂未发现同网段其他 LanBridge 节点，请确保另一台电脑也已启动本程序。</div>
+        </div>
+
+        <div class="hint">
+          快捷热键：手动切换控制权 <span class="kbd">Ctrl</span>+<span class="kbd">Alt/Option</span>+<span class="kbd">S</span>，
+          紧急逃生强制释放 <span class="kbd">Ctrl</span>+<span class="kbd">Alt/Option</span>+<span class="kbd">Esc</span>（断线超 1.6 秒也会自动释放）。
+        </div>
+      </div>
+
+      <!-- 右侧：可视化屏幕方向 -->
+      <div class="card col-5">
+        <div class="card-title">
+          <span>屏幕拼接方向</span>
+          <span class="hint">对端在本机的哪一侧</span>
+        </div>
+        <div class="stage">
+          <button class="edge-btn edge-top" id="edge-top" onclick="setEdge('top')">对端在上方</button>
+          <button class="edge-btn edge-left" id="edge-left" onclick="setEdge('left')">对端在左侧</button>
+          <div class="screen-self">
+            <strong id="stageSelfName">本机</strong>
+            <span id="stageSelfRes" style="color:var(--muted); margin-top:4px">--</span>
+          </div>
+          <button class="edge-btn edge-right" id="edge-right" onclick="setEdge('right')">对端在右侧</button>
+          <button class="edge-btn edge-bottom" id="edge-bottom" onclick="setEdge('bottom')">对端在下方</button>
+        </div>
+        <div class="hint">
+          提示：例如 Windows 在左、Mac 在右，则 Windows 选「右侧」、Mac 选「左侧」。鼠标滑到对应边缘即可无缝穿屏。
+        </div>
+      </div>
+
+      <!-- 配置项 -->
+      <div class="card col-6">
+        <div class="card-title">
+          <span>互通偏好与安全配置</span>
+          <button onclick="saveConfig()">保存并生效</button>
+        </div>
+
+        <div class="opt-row">
+          <span>加密配对码（两端需一致）</span>
+          <input type="password" id="cfgSecret" style="width:190px" />
+        </div>
+        <div class="opt-row">
+          <span>启用边缘滑屏自动切换</span>
+          <label class="switch"><input type="checkbox" id="cfgEdgeSwitch" /></label>
+        </div>
+        <div class="opt-row">
+          <span>边缘防误触停留时间（毫秒）</span>
+          <input type="number" id="cfgDwell" min="0" max="500" step="10" style="width:90px" />
+        </div>
+        <div class="opt-row">
+          <span>双向剪贴板实时同步（文本 + PNG 截图）</span>
+          <label class="switch"><input type="checkbox" id="cfgClipSync" /></label>
+        </div>
+        <div class="opt-row">
+          <span>被控时互换 Ctrl ↔ Command（Win/Mac 推荐开）</span>
+          <label class="switch"><input type="checkbox" id="cfgSwapCtrlMeta" /></label>
+        </div>
+        <div class="opt-row">
+          <span>被控时反转垂直滚轮方向（抵消自然滚动）</span>
+          <label class="switch"><input type="checkbox" id="cfgInvertScroll" /></label>
+        </div>
+        <div class="opt-row">
+          <span>滚轮灵敏度倍率</span>
+          <input type="number" id="cfgScrollScale" min="0.2" max="5.0" step="0.1" style="width:90px" />
+        </div>
+      </div>
+
+      <!-- 剪贴板记录 + 二期投屏预留 -->
+      <div class="card col-6">
+        <div class="card-title">
+          <span>双向剪贴板同步流水</span>
+          <button class="sec" onclick="sendTestClip()">发测试文本</button>
+        </div>
+        <div class="clip-list" id="clipList">
+          <div class="hint">暂无同步记录。连接后在任一端复制文字或截图，会自动同步到另一端。</div>
+        </div>
+        <div style="border-top:1px solid var(--border); padding-top:12px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+          <div>
+            <div style="font-size:13px; font-weight:600;">局域网低延迟屏幕共享（第二阶段）</div>
+            <div class="hint">协议通道已预留，下一阶段接入 Windows DXGI + macOS ScreenCaptureKit 硬编推流。</div>
+          </div>
+          <button class="sec" disabled>二期待开放</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let latestSnap = null;
+    let configDirty = false;
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    async function apiPost(url, body) {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: body ? JSON.stringify(body) : '{}'
+        });
+        const data = await res.json();
+        showToast(data.message || (data.ok ? '操作成功' : '操作失败'));
+        pollStatus();
+      } catch (e) {
+        showToast('请求失败: ' + e);
+      }
+    }
+
+    function connectManual() {
+      const addr = document.getElementById('manualAddr').value.trim();
+      if (!addr) { showToast('请输入对端 IP 地址'); return; }
+      const save_auto_connect = document.getElementById('saveAutoConn').checked;
+      apiPost('/api/connect', { addr, save_auto_connect });
+    }
+
+    function connectPeer(ip, port) {
+      const addr = ip + ':' + port;
+      document.getElementById('manualAddr').value = addr;
+      const save_auto_connect = document.getElementById('saveAutoConn').checked;
+      apiPost('/api/connect', { addr, save_auto_connect });
+    }
+
+    function setEdge(edge) {
+      if (!latestSnap) return;
+      const cfg = structuredClone(latestSnap.config);
+      cfg.peer_edge = edge;
+      apiPost('/api/config', cfg);
+    }
+
+    function saveConfig() {
+      if (!latestSnap) return;
+      const cfg = structuredClone(latestSnap.config);
+      cfg.secret = document.getElementById('cfgSecret').value;
+      cfg.edge_switch_enabled = document.getElementById('cfgEdgeSwitch').checked;
+      cfg.edge_dwell_ms = Math.max(0, parseInt(document.getElementById('cfgDwell').value || '55', 10));
+      cfg.clipboard_sync_enabled = document.getElementById('cfgClipSync').checked;
+      cfg.injection.swap_ctrl_meta = document.getElementById('cfgSwapCtrlMeta').checked;
+      cfg.injection.invert_scroll = document.getElementById('cfgInvertScroll').checked;
+      cfg.injection.scroll_scale = Math.max(0.2, parseFloat(document.getElementById('cfgScrollScale').value || '1.0'));
+      cfg.auto_connect_addr = document.getElementById('manualAddr').value.trim();
+      configDirty = false;
+      apiPost('/api/config', cfg);
+    }
+
+    function sendTestClip() {
+      const text = 'LanBridge 测试消息 @ ' + new Date().toLocaleTimeString();
+      apiPost('/api/clipboard/test', { text });
+    }
+
+    function hydrateConfigInputs(cfg) {
+      if (configDirty) return;
+      document.getElementById('cfgSecret').value = cfg.secret || '';
+      document.getElementById('cfgEdgeSwitch').checked = !!cfg.edge_switch_enabled;
+      document.getElementById('cfgDwell').value = cfg.edge_dwell_ms ?? 55;
+      document.getElementById('cfgClipSync').checked = !!cfg.clipboard_sync_enabled;
+      document.getElementById('cfgSwapCtrlMeta').checked = !!cfg.injection?.swap_ctrl_meta;
+      document.getElementById('cfgInvertScroll').checked = !!cfg.injection?.invert_scroll;
+      document.getElementById('cfgScrollScale').value = cfg.injection?.scroll_scale ?? 1.0;
+      const manualEl = document.getElementById('manualAddr');
+      if (!manualEl.matches(':focus') && !manualEl.value && cfg.auto_connect_addr) {
+        manualEl.value = cfg.auto_connect_addr;
+      }
+    }
+
+    ['cfgSecret','cfgEdgeSwitch','cfgDwell','cfgClipSync','cfgSwapCtrlMeta','cfgInvertScroll','cfgScrollScale']
+      .forEach(id => {
+        document.getElementById(id).addEventListener('change', () => { configDirty = true; });
+      });
+
+    async function pollStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const s = await res.json();
+        latestSnap = s;
+
+        document.getElementById('selfInfo').textContent =
+          `${s.device_name} (${s.os.toUpperCase()}) · 分辨率 ${s.screen.width}×${s.screen.height} · 本机局域网 IP: ${(s.local_ips || []).join(', ') || '无'} :${s.tcp_port}`;
+        document.getElementById('stageSelfName').textContent = s.device_name;
+        document.getElementById('stageSelfRes').textContent = `${s.screen.width}×${s.screen.height}`;
+
+        const connDot = document.getElementById('connDot');
+        const connText = document.getElementById('connText');
+        if (s.connected && s.connected_peer) {
+          connDot.className = 'dot ok';
+          connText.textContent = `已连接 ${s.connected_peer.name} (${s.connected_addr})`;
+        } else {
+          connDot.className = 'dot';
+          connText.textContent = '未连接';
+        }
+
+        const modeDot = document.getElementById('modeDot');
+        const modeText = document.getElementById('modeText');
+        if (s.mode === 'controlling_remote') {
+          modeDot.className = 'dot active';
+          modeText.textContent = '正在主控对端';
+        } else if (s.mode === 'controlled_by_remote') {
+          modeDot.className = 'dot warn';
+          modeText.textContent = '正被对端遥控';
+        } else {
+          modeDot.className = 'dot ok';
+          modeText.textContent = '本地操作中';
+        }
+
+        document.getElementById('rttBadge').textContent =
+          s.rtt_ms !== null && s.rtt_ms !== undefined ? `延迟 ${s.rtt_ms} ms` : '延迟 --';
+        document.getElementById('btnToggle').disabled = !s.connected;
+        document.getElementById('btnDisconnect').disabled = !s.connected;
+
+        // 权限提示（特别是 macOS 辅助功能权限）
+        const permEl = document.getElementById('permAlert');
+        if (s.permissions && !s.permissions.accessibility_granted) {
+          permEl.textContent = '⚠ ' + s.permissions.hint;
+          permEl.classList.add('show');
+        } else {
+          permEl.classList.remove('show');
+        }
+
+        const errEl = document.getElementById('errAlert');
+        if (s.last_error) {
+          errEl.textContent = '连接提示：' + s.last_error;
+          errEl.classList.add('show');
+        } else {
+          errEl.classList.remove('show');
+        }
+
+        // 高亮拼接边
+        ['top','bottom','left','right'].forEach(e => {
+          const btn = document.getElementById('edge-' + e);
+          btn.classList.toggle('active', s.config.peer_edge === e);
+        });
+
+        // 局域网发现列表
+        const peerList = document.getElementById('peerList');
+        if (!s.discovered_peers || s.discovered_peers.length === 0) {
+          peerList.innerHTML = '<div class="hint">暂未发现同网段其他 LanBridge 节点（也可上方直接填 IP 连接）。</div>';
+        } else {
+          peerList.innerHTML = s.discovered_peers.map(p => `
+            <div class="peer-item">
+              <div class="peer-meta">
+                <div><strong>${escapeHtml(p.name)}</strong> · ${p.os.toUpperCase()}</div>
+                <div class="peer-sub">${p.ip}:${p.tcp_port} · 屏幕 ${p.screen_width}×${p.screen_height} · ${p.last_seen_secs_ago}秒前在线</div>
+              </div>
+              <button onclick="connectPeer('${p.ip}', ${p.tcp_port})">连接</button>
+            </div>
+          `).join('');
+        }
+
+        // 剪贴板记录
+        const clipList = document.getElementById('clipList');
+        if (!s.clipboard_logs || s.clipboard_logs.length === 0) {
+          clipList.innerHTML = '<div class="hint">暂无同步记录。连接后在任一端复制文字或截图，会自动同步到另一端。</div>';
+        } else {
+          clipList.innerHTML = s.clipboard_logs.map(c => `
+            <div class="clip-item">
+              <div style="display:flex; align-items:center; gap:7px; min-width:0;">
+                <span class="tag ${c.direction === 'recv' ? 'recv' : ''}">${c.direction === 'recv' ? '收到' : '发出'}</span>
+                <span class="tag ${c.kind === 'image' ? 'img' : ''}">${c.kind === 'image' ? '图片' : '文本'}</span>
+                <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(c.summary)}</span>
+              </div>
+              <span style="color:var(--muted); flex-shrink:0;">${c.time_str}</span>
+            </div>
+          `).join('');
+        }
+
+        hydrateConfigInputs(s.config);
+      } catch (e) {
+        // 忽略单次轮询抖动
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    pollStatus();
+    setInterval(pollStatus, 1200);
+  </script>
+</body>
+</html>

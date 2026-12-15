@@ -1,0 +1,34 @@
+# 构建产物
+/build/
+/install/
+/out/
+# 安装包和对应的调试符号（构建 installer 目标生成）
+/dist/
+cmake-build-*/
+CMakeUserPresets.json
+
+# vcpkg 清单模式的本地安装目录
+vcpkg_installed/
+
+# IDE
+.idea/
+.vs/
+.vscode/*
+!.vscode/extensions.json
+*.user
+
+# 测试用的本地媒体文件
+/samples/
+
+# 内嵌 Rust 互通引擎的本地编译产物
+third_party/lanbridge/target/
+
+# Python 字节码缓存
+__pycache__/
+*.pyc
+
+# 私密说明与本机部署覆盖配置（服务器真实地址、SSH 主机/密钥等），只留在本机，不进 git
+*.private.md
+*.local.json
+*.env
+!*.env.example
