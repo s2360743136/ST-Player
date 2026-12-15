@@ -1,9 +1,7 @@
 #include "core/time_format.h"
 
-#include <charconv>
 #include <cmath>
 #include <format>
-#include <system_error>
 #include <vector>
 
 namespace mp {
@@ -24,15 +22,34 @@ std::string format_duration(double seconds) {
 
 namespace {
 
-// 整段解析成非负数，有多余字符就算失败
+// 整段解析成非负十进制数（兼容尚未实装浮点 std::from_chars 的旧版 Apple libc++，且不受系统 locale 影响）
 std::optional<double> parse_number(std::string_view text) {
     if (text.empty()) {
         return std::nullopt;
     }
-    double value = 0.0;
-    const auto* end = text.data() + text.size();
-    const auto [ptr, ec] = std::from_chars(text.data(), end, value);
-    if (ec != std::errc{} || ptr != end || !std::isfinite(value) || value < 0.0) {
+    bool has_digit = false;
+    bool has_dot = false;
+    double int_part = 0.0;
+    double frac_part = 0.0;
+    double frac_scale = 0.1;
+    for (const char ch : text) {
+        if (ch >= '0' && ch <= '9') {
+            has_digit = true;
+            const auto d = static_cast<double>(ch - '0');
+            if (!has_dot) {
+                int_part = int_part * 10.0 + d;
+            } else {
+                frac_part += d * frac_scale;
+                frac_scale *= 0.1;
+            }
+        } else if (ch == '.' && !has_dot) {
+            has_dot = true;
+        } else {
+            return std::nullopt;
+        }
+    }
+    const double value = int_part + frac_part;
+    if (!has_digit || !std::isfinite(value) || value < 0.0) {
         return std::nullopt;
     }
     return value;
